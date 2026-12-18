@@ -1,0 +1,519 @@
+/* =========================================================================
+   Clean modern theme on warm paper — white cards with hairline borders,
+   grotesque sans UI, handwritten accents and one near-black accent colour.
+   Colours live in CSS variables so beginners can re-theme in one place.
+   ========================================================================= */
+
+:root {
+  --page: #faf9f5;         /* page background */
+  --card: #f5f4ed;         /* boxes / cards */
+  --cream: #faf9f5;        /* fills inside cards: drop zone, image stage, segmented controls */
+  --paper: #faf9f5;        /* light surfaces */
+  --paper-deep: #e9e7dc;   /* card toolbars */
+  --highlight: #e0ddd0;    /* soft fills, selection, code tags */
+  --line: #d2cfc0;         /* hairline borders */
+  --ink: #141413;          /* headings & primary text */
+  --ink-soft: #2b2b29;
+  --muted: #55544f;        /* secondary text */
+  --accent: #141413;       /* primary buttons, focus, active states */
+  --accent-hover: #2b2b29;
+  --accent-soft: #e0ddd0;
+}
+
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--page);
+  color: var(--ink);
+}
+
+::selection {
+  background: var(--highlight);
+  color: var(--ink);
+}
+
+/* ---------- Typography helpers ---------- */
+.font-display {
+  font-family: "Hanken Grotesk", "Noto Sans Arabic", system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/* Handwritten accent (headline + empty states) */
+.font-hand {
+  font-family: "Caveat", "Noto Naskh Arabic", cursive;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+
+/* Emphasised phrase inside the headline: accent colour, upright */
+.marker {
+  font-style: normal;
+  color: var(--accent);
+  background: none;
+  padding: 0;
+}
+
+/* Wordmark: bold wide caps like the reference logo */
+.wordmark-slash {
+  font-size: 15px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* Small rounded pill link (API Docs) */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  padding: 0.38rem 0.9rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.pill:hover {
+  border-color: var(--ink-soft);
+}
+.nav-link {
+  font-size: 13px;
+  color: var(--ink);
+  transition: opacity 0.15s ease;
+}
+.nav-link:hover {
+  opacity: 0.6;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Light button — "Read more" style */
+.btn-light {
+  background: var(--card);
+  color: var(--ink);
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--line);
+}
+.btn-light:hover:not(:disabled) {
+  border-color: var(--ink-soft);
+  background: var(--paper);
+}
+
+/* Primary action — near-black */
+.btn-ink {
+  background: var(--accent);
+  color: #faf9f5;
+  padding: 0.6rem 1.25rem;
+}
+.btn-ink:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+/* Small toolbar buttons */
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+}
+.btn-ghost:hover:not(:disabled) {
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+/* ---------- Cards & form fields ---------- */
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(20, 20, 19, 0.09), 0 4px 14px rgba(20, 20, 19, 0.04);
+}
+
+.card-bar {
+  background: var(--paper-deep);
+  border-color: var(--line);
+}
+
+.field {
+  width: 100%;
+  appearance: none;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23141413' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.85rem center;
+  background-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.7rem 2.4rem 0.7rem 0.9rem;
+  font-size: 14px;
+  color: var(--ink);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.field:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+/* Segmented controls (Original / Enhanced, Auto / RTL / LTR) */
+.segmented {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 500;
+}
+.seg-btn,
+.dir-btn {
+  border-radius: 999px;
+  padding: 0.3rem 0.75rem;
+  color: var(--muted);
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.seg-btn:hover:not(:disabled),
+.dir-btn:hover {
+  color: var(--ink);
+}
+.seg-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.seg-btn.active,
+.dir-btn.active {
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: 0 1px 2px rgba(20, 20, 19, 0.12);
+}
+
+/* Small tags / badges */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 0.25rem 0.7rem;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.tag-step {
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  padding: 0.15rem 0.5rem;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.tag-mono {
+  border-radius: 6px;
+  background: var(--highlight);
+  padding: 0.15rem 0.5rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  color: var(--ink);
+  unicode-bidi: isolate;
+}
+
+/* Header language switcher button (English <-> کوردی سۆرانی) */
+.lang-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  padding: 0.38rem 0.9rem;
+  font-family: "Hanken Grotesk", "Noto Sans Arabic", "Noto Naskh Arabic", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  box-shadow: 0 1px 0 rgba(20, 20, 19, 0.05);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.lang-toggle-btn:hover {
+  background: var(--paper);
+  border-color: var(--ink-soft);
+}
+.lang-toggle-btn:active {
+  transform: translateY(1px);
+}
+.lang-toggle-btn:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+/* ---------- Workspace specifics ---------- */
+.image-stage {
+  background-color: #efede4;
+  background-image: radial-gradient(rgba(20, 20, 19, 0.26) 0.8px, transparent 0.8px);
+  background-size: 18px 18px;
+}
+
+/* Lined notebook paper for the extracted text (line height must match the ruled gap) */
+.kurdish-editor {
+  line-height: 34px;
+  unicode-bidi: plaintext;
+  color: var(--ink);
+  background-color: var(--card);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 33px,
+    #d9d6c8 33px,
+    #d9d6c8 34px
+  );
+  background-attachment: local;
+  background-position: 0 19px;
+}
+.kurdish-editor::placeholder {
+  color: #85847d;
+}
+
+.dropzone {
+  border: 1.5px dashed #a9a597;
+  background: var(--cream);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.dropzone:hover,
+.dropzone:focus {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  outline: none;
+}
+.dropzone-active {
+  border-color: var(--accent) !important;
+  background-color: var(--accent-soft) !important;
+}
+
+/* Status dot colours (set from app.js) */
+.dot { width: 7px; height: 7px; border-radius: 999px; background: #a9a79f; }
+.dot-ok { background: #5f8a4f; }
+.dot-warn { background: #c08a2e; }
+.dot-err { background: #b0473a; }
+
+.toast-visible {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+/* Gentle fade-up on load */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.rise { animation: rise 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.rise-1 { animation-delay: 0.05s; }
+.rise-2 { animation-delay: 0.15s; }
+.rise-3 { animation-delay: 0.25s; }
+.rise-4 { animation-delay: 0.4s; }
+
+/* ---------- Webcam Paper Scanner Modal ---------- */
+.field-sm {
+  appearance: none;
+  background-color: #ffffff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23141413' stroke-width='1.6'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19.5 8.25l-7.5 7.5-7.5-7.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 0.35rem 1.85rem 0.35rem 0.65rem;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+  transition: border-color 0.15s ease;
+}
+.field-sm:focus {
+  outline: none;
+  border-color: var(--ink);
+}
+
+/* Active state for camera toggle buttons (Flip / 3s Timer) */
+.btn-toggle-active {
+  background: var(--ink) !important;
+  color: var(--paper) !important;
+  border-color: var(--ink) !important;
+}
+
+.camera-flipped {
+  transform: scaleX(-1);
+}
+
+/* Document framing guide corners inside live camera feed */
+.camera-frame-guide {
+  border: 1px dashed rgba(250, 249, 245, 0.32);
+}
+
+.guide-corner {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  border-color: rgba(246, 244, 238, 0.92);
+  border-style: solid;
+  border-width: 0;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
+}
+.guide-tl { top: -2px; left: -2px; border-top-width: 3px; border-left-width: 3px; border-top-left-radius: 10px; }
+.guide-tr { top: -2px; right: -2px; border-top-width: 3px; border-right-width: 3px; border-top-right-radius: 10px; }
+.guide-bl { bottom: -2px; left: -2px; border-bottom-width: 3px; border-left-width: 3px; border-bottom-left-radius: 10px; }
+.guide-br { bottom: -2px; right: -2px; border-bottom-width: 3px; border-right-width: 3px; border-bottom-right-radius: 10px; }
+
+.camera-guide-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  border-radius: 999px;
+  background: rgba(20, 20, 19, 0.72);
+  color: var(--paper);
+  padding: 0.25rem 0.8rem;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  backdrop-filter: blur(4px);
+}
+
+/* Pulsing dot while webcam is streaming live */
+@keyframes livePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(107, 127, 78, 0.55); }
+  50%      { box-shadow: 0 0 0 5px rgba(107, 127, 78, 0); }
+}
+.dot-live {
+  background: #6b7f4e;
+  animation: livePulse 1.8s ease-in-out infinite;
+}
+
+/* Quick camera shutter flash animation */
+@keyframes shutterFlash {
+  0%   { opacity: 0.85; }
+  100% { opacity: 0; }
+}
+.camera-flash-active {
+  animation: shutterFlash 0.28s ease-out forwards;
+}
+
+/* =========================================================================
+   Kurdish (Sorani) & Right-to-Left (RTL) Typography & Layout Overrides
+   ========================================================================= */
+
+/* Cursive Kurdish script breaks if letter-spacing != 0, so reset tracking cleanly */
+html[lang="ckb"] body {
+  font-family: "Noto Sans Arabic", "Noto Naskh Arabic", "Hanken Grotesk", Tahoma, Arial, sans-serif;
+}
+
+html[lang="ckb"] .font-display {
+  font-family: "Noto Sans Arabic", "Noto Naskh Arabic", Tahoma, Arial, sans-serif;
+  letter-spacing: 0;
+}
+
+html[lang="ckb"] .studio-title {
+  line-height: 1.5;
+  font-size: 1.2rem;
+}
+
+html[lang="ckb"] .font-hand {
+  font-family: "Noto Naskh Arabic", "Noto Sans Arabic", sans-serif;
+  font-weight: 600;
+}
+
+html[lang="ckb"] .eyebrow,
+html[lang="ckb"] .brand-subtitle,
+html[lang="ckb"] .camera-guide-hint {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html[lang="ckb"] .eyebrow {
+  font-size: 12px;
+}
+
+html[lang="ckb"] .brand-subtitle {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Upright emphasis looks much cleaner than oblique slant on Sorani Arabic script */
+html[lang="ckb"] em,
+html[lang="ckb"] .italic {
+  font-style: normal;
+}
+
+
+
+/* -------------------------------------------------------------------------
+   Kurdish keeps the EXACT same layout as English (the page direction stays
+   left-to-right, so nothing is mirrored). Only the Kurdish text itself is
+   shaped right-to-left, using `unicode-bidi: plaintext`, which picks the
+   direction of each text snippet from its first strong letter.
+   ------------------------------------------------------------------------- */
+html[lang="ckb"] :is(p, label, h2, h3, span, div)[data-i18n],
+html[lang="ckb"] :is(p, label, h2, h3)[data-i18n-html],
+html[lang="ckb"] #dropZoneTitle,
+html[lang="ckb"] #dropZoneSubtitle,
+html[lang="ckb"] #pipelineMetaLabel,
+html[lang="ckb"] #wordCount,
+html[lang="ckb"] #charCount {
+  unicode-bidi: plaintext;
+}
+
+/* Field labels stay on the left, exactly like English */
+html[lang="ckb"] .eyebrow {
+  text-align: left;
+}
+
+/* Dropdown text keeps its right-to-left shaping but sits on the left, with the arrow on the right (same as English) */
+html[lang="ckb"] select {
+  direction: rtl;
+  text-align: left;
+  text-align-last: left;
+}
+
+/* Empty-box hint sits top-left like English; real Kurdish text still aligns right-to-left */
+html[lang="ckb"] .kurdish-editor:placeholder-shown {
+  text-align: left;
+}

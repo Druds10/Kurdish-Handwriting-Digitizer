@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Powered Kurdish &amp; English Handwriting &amp; Manuscript Digitizer</title>
+
+  <!-- Local Tailwind CSS v3.4.17 runtime (works offline & never hangs on external CDN; no build tools needed) -->
+  <script src="/static/vendor/tailwindcss.js"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['"Hanken Grotesk"', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
+              display: ['"Hanken Grotesk"', '"Noto Sans Arabic"', 'system-ui', 'sans-serif'],
+              hand: ['Caveat', '"Noto Naskh Arabic"', 'cursive'],
+              kurdish: ['"Noto Naskh Arabic"', '"Noto Sans Arabic"', '"Hanken Grotesk"', 'Tahoma', 'Arial', 'sans-serif'],
+            },
+            // Anthropic-inspired ivory + near-black palette (mirrors the CSS variables in styles.css)
+            colors: {
+              cream: '#faf9f5',
+              paper: '#faf9f5',
+              ink: '#141413',
+              'ink-soft': '#2b2b29',
+              muted: '#55544f',
+              line: '#d2cfc0',
+              accent: '#141413',
+            },
+          },
+        },
+      };
+    }
+  </script>
+
+  <!-- Google Fonts loaded non-blocking so slow/offline networks never stall page rendering -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Caveat:wght@500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
+  />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Caveat:wght@500;600;700&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </noscript>
+  <link rel="stylesheet" href="/static/styles.css?v=15" />
+</head>
+<body class="min-h-screen font-sans antialiased">
+
+  <!-- ===================== Studio (the only section) ===================== -->
+  <!-- On large screens the whole studio fits exactly one screen -->
+  <main id="studio" class="min-h-screen lg:h-screen lg:overflow-hidden">
+    <div class="mx-auto flex h-full max-w-7xl flex-col gap-5 px-6 py-5 sm:px-10 lg:py-5">
+
+      <!-- Slim top bar: wordmark + small handwritten title on the start side, controls on the end side -->
+      <div class="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div class="flex min-w-0 items-center gap-5">
+          <div class="wordmark flex items-baseline gap-2.5 text-ink" dir="ltr">
+            <span class="font-kurdish text-[19px] font-bold" dir="rtl">دەستنووس</span>
+            <span class="wordmark-slash" aria-hidden="true">\</span>
+            <span id="brandSubtitle" class="brand-subtitle text-[12px] font-bold tracking-[0.2em]" data-i18n="brandSubtitle">DIGITIZER</span>
+          </div>
+          <span class="hidden h-5 w-px bg-line md:block" aria-hidden="true"></span>
+          <h2 class="studio-title font-hand hidden truncate text-[1.7rem] leading-none text-ink md:block" data-i18n-html="studioHeadlineHtml">
+            Bring a page, <em class="marker">leave with text</em>.
+          </h2>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 sm:gap-2.5">
+          <a href="/docs" target="_blank" rel="noopener noreferrer" class="pill" data-i18n="navApiDocs">API Docs</a>
+          <button
+            id="langToggleBtn"
+            type="button"
+            class="lang-toggle-btn"
+            title="Switch website language to Kurdish (Sorani)"
+            aria-label="Switch website language to Kurdish (Sorani)"
+            data-i18n-title="langToggleTitle"
+            data-i18n-aria-label="langToggleAria"
+          >
+            <svg class="h-3.5 w-3.5 shrink-0 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582m15.686 0A11.953 11.953 0 0112 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0121 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0112 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 013 12c0-1.605.42-3.113 1.157-4.418" />
+            </svg>
+            <span id="langToggleLabel" data-i18n="langToggleLabel">کوردی</span>
+          </button>
+
+          <div id="apiStatusBadge" class="tag max-w-[160px] sm:max-w-none">
+            <span id="apiStatusDot" class="dot shrink-0"></span>
+            <span id="apiStatusText" class="truncate" data-i18n="statusChecking">Checking backend...</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Friendly API Key Setup Banner (auto-hidden when GEMINI_API_KEY is configured) -->
+      <section id="apiKeyBanner" class="card hidden shrink-0 p-4 text-sm">
+        <div class="flex items-start justify-between gap-4">
+          <div class="space-y-2">
+            <p class="eyebrow" data-i18n="apiBannerEyebrow">A small setup step</p>
+            <p class="font-display text-xl text-ink" data-i18n="apiBannerTitle">Add a Gemini API key to enable AI transcription.</p>
+            <p class="text-[13px] leading-relaxed text-muted" data-i18n-html="apiBannerBodyHtml">
+              You can test <strong class="text-ink">OpenCV Image Enhancement</strong> right now. To enable transcription:
+              1) get a free key at
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-ink underline underline-offset-2">Google AI Studio</a>,
+              2) copy <code class="tag-mono" dir="ltr">.env.example</code> to <code class="tag-mono" dir="ltr">.env</code>
+              and paste your key into <code class="tag-mono" dir="ltr">GEMINI_API_KEY</code>,
+              3) restart the FastAPI server.
+            </p>
+          </div>
+          <button
+            id="dismissBannerBtn"
+            type="button"
+            class="btn btn-ghost btn-sm"
+            aria-label="Dismiss banner"
+            data-i18n-aria-label="dismissBannerAria"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Upload & Pipeline Controls -->
+      <section class="card shrink-0 p-5">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+
+          <!-- Drag & Drop Upload Zone -->
+          <div class="flex flex-col lg:col-span-5">
+            <label class="eyebrow mb-2.5 block" data-i18n="step01Label">01 — Upload a page or PDF</label>
+            <div
+              id="dropZone"
+              tabindex="0"
+              role="button"
+              aria-label="Upload handwriting image or PDF"
+              data-i18n-aria-label="dropZoneAria"
+              class="dropzone group flex min-h-[88px] flex-1 cursor-pointer flex-col items-center justify-center rounded-2xl px-4 py-3 text-center"
+            >
+              <input
+                id="fileInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/bmp,image/tiff,image/heic,image/heif,.jfif,.heic,.heif,application/pdf,.pdf"
+                class="hidden"
+              />
+              <div class="mb-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-white text-ink">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+                </svg>
+              </div>
+              <p id="dropZoneTitle" class="font-display text-lg leading-snug text-ink">
+                Drop an image or PDF here, or <em class="underline decoration-1 underline-offset-4">browse</em>
+              </p>
+              <p id="dropZoneSubtitle" class="mt-0.5 text-xs text-muted">
+                JPG, PNG, WebP, or PDF (up to 15 pages) &middot; Ctrl+V to paste
+              </p>
+            </div>
+
+            <!-- Quick Input Actions: Paste from Clipboard & Webcam Paper Scanner -->
+            <div class="mt-3 grid grid-cols-2 gap-2.5">
+              <button
+                id="pasteImageBtn"
+                type="button"
+                title="Paste a copied photo or screenshot from your clipboard (Ctrl+V)"
+                data-i18n-title="pastePhotoTitle"
+                class="btn btn-light btn-sm border border-line py-2"
+              >
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25z" />
+                </svg>
+                <span data-i18n="pastePhotoBtn">Paste Photo</span>
+              </button>
+
+              <button
+                id="openCameraBtn"
+                type="button"
+                title="Open webcam to capture a handwritten paper live"
+                data-i18n-title="scanCameraTitle"
+                class="btn btn-light btn-sm border border-line py-2"
+              >
+                <svg class="h-4 w-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0zM18.75 10.5h.008v.008h-.008V10.5z" />
+                </svg>
+                <span data-i18n="scanCameraBtn">Scan with Camera</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Settings & Actions -->
+          <div class="flex flex-col justify-between gap-3 lg:col-span-7">
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="languageMode" class="eyebrow mb-2.5 block" data-i18n="step02Label">02 — Language</label>
+                <select id="languageMode" class="field">
+                  <option value="auto" selected data-i18n="langOptAuto">Auto-Detect (Kurdish &amp; English)</option>
+                  <option value="kurdish" data-i18n="langOptKurdish">Kurdish — Sorani (کوردی سۆرانی)</option>
+                  <option value="english" data-i18n="langOptEnglish">English</option>
+                  <option value="bilingual" data-i18n="langOptBilingual">Bilingual (Mixed Kurdish &amp; English)</option>
+                </select>
+              </div>
+
+              <div>
+                <label for="enhanceMode" class="eyebrow mb-2.5 block" data-i18n="step03Label">03 — Preprocessing</label>
+                <select id="enhanceMode" class="field">
+                  <option value="manuscript" selected data-i18n="enhanceOptManuscript">Soft Contrast (Best for Webcam, Blue Ink &amp; Grid Paper)</option>
+                  <option value="adaptive" data-i18n="enhanceOptAdaptive">High-Contrast B&amp;W (Grayscale + Denoise + Threshold)</option>
+                  <option value="none" data-i18n="enhanceOptNone">None (Send Original Color Photo Only)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Fine-Tune OpenCV Sliders (Collapsible) -->
+            <div class="rounded-xl border border-line bg-cream/60 px-4 py-2.5">
+              <button
+                id="toggleAdvancedBtn"
+                type="button"
+                class="flex w-full items-center justify-between text-[13px] font-medium text-ink-soft hover:text-ink"
+              >
+                <span data-i18n-html="advancedToggleHtml">Fine-tune OpenCV parameters <span class="text-muted">(optional)</span></span>
+                <svg id="advancedChevron" class="h-4 w-4 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                </svg>
+              </button>
+
+              <div id="advancedPanel" class="mt-3 hidden grid-cols-1 gap-4 border-t border-line pt-3 sm:grid-cols-3">
+                <div>
+                  <div class="mb-1 flex justify-between text-xs">
+                    <label for="denoiseSlider" class="text-muted" data-i18n="denoiseLabel">Denoising</label>
+                    <span id="denoiseValue" class="font-mono text-ink">6</span>
+                  </div>
+                  <input id="denoiseSlider" type="range" min="0" max="25" step="1" value="6" class="w-full" />
+                </div>
+                <div>
+                  <div class="mb-1 flex justify-between text-xs">
+                    <label for="blockSizeSlider" class="text-muted" data-i18n="blockSizeLabel">Block Size</label>
+                    <span id="blockSizeValue" class="font-mono text-ink">21</span>
+                  </div>
+                  <input id="blockSizeSlider" type="range" min="7" max="51" step="2" value="21" class="w-full" />
+                </div>
+                <div>
+                  <div class="mb-1 flex justify-between text-xs">
+                    <label for="thresholdCSlider" class="text-muted" data-i18n="thresholdCLabel">Threshold C</label>
+                    <span id="thresholdCValue" class="font-mono text-ink">7</span>
+                  </div>
+                  <input id="thresholdCSlider" type="range" min="2" max="25" step="1" value="7" class="w-full" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Action Buttons -->
+            <div class="flex flex-wrap items-center gap-3">
+              <button id="previewEnhanceBtn" type="button" disabled class="btn btn-light border border-line">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+                <span data-i18n="previewOpenCvBtn">Preview OpenCV</span>
+              </button>
+
+              <button id="digitizeBtn" type="button" disabled class="btn btn-ink flex-1">
+                <svg id="digitizeSpinner" class="hidden h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                </svg>
+                <svg id="digitizeIcon" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                </svg>
+                <span id="digitizeBtnLabel">Digitize Handwriting</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Error Alert -->
+      <div
+        id="errorAlert"
+        class="hidden shrink-0 rounded-xl border border-[#e3c4bb] bg-[#f6e9e4] px-4 py-3 text-sm text-[#7a2e22]"
+        role="alert"
+      >
+        <div class="flex items-start justify-between gap-3">
+          <p id="errorAlertText" class="leading-relaxed"></p>
+          <button
+            id="closeErrorBtn"
+            type="button"
+            class="opacity-70 hover:opacity-100"
+            aria-label="Close error"
+            data-i18n-aria-label="closeErrorAria"
+          >
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Workspace -->
+      <!-- flex-1 + min-h-0 lets the two panes stretch to fill whatever height is left on screen -->
+      <section class="grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-2">
+
+        <!-- START PANE: Image Viewer -->
+        <div class="card flex min-h-0 flex-col overflow-hidden">
+          <div class="card-bar flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+            <div class="segmented">
+              <button id="tabOriginal" type="button" class="seg-btn active" data-i18n="tabOriginal">Original</button>
+              <button id="tabEnhanced" type="button" disabled class="seg-btn" data-i18n="tabEnhanced">Enhanced</button>
+            </div>
+
+            <!-- PDF Page Navigation (shown automatically when a multi-page PDF is loaded) -->
+            <div id="pdfPageBar" dir="ltr" class="hidden items-center gap-1">
+              <button
+                id="pdfPrevPageBtn"
+                type="button"
+                disabled
+                title="Previous PDF page"
+                data-i18n-title="pdfPrevTitle"
+                class="btn btn-light btn-sm px-2"
+              >&lsaquo;</button>
+              <span id="pdfPageLabel" class="min-w-[60px] text-center font-mono text-xs text-ink">1 / 1</span>
+              <button
+                id="pdfNextPageBtn"
+                type="button"
+                disabled
+                title="Next PDF page"
+                data-i18n-title="pdfNextTitle"
+                class="btn btn-light btn-sm px-2"
+              >&rsaquo;</button>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <div class="flex items-center gap-1" dir="ltr">
+                <button id="zoomOutBtn" type="button" disabled title="Zoom out" data-i18n-title="zoomOutTitle" class="btn btn-light btn-sm">&minus;</button>
+                <span id="zoomLabel" class="min-w-[48px] text-center font-mono text-xs text-muted">100%</span>
+                <button id="zoomInBtn" type="button" disabled title="Zoom in" data-i18n-title="zoomInTitle" class="btn btn-light btn-sm">+</button>
+              </div>
+              <button
+                id="zoomResetBtn"
+                type="button"
+                disabled
+                title="Reset zoom"
+                data-i18n="zoomResetBtn"
+                data-i18n-title="zoomResetTitle"
+                class="btn btn-ghost btn-sm ms-1"
+              >Reset</button>
+            </div>
+          </div>
+
+          <div id="imageStage" class="image-stage relative flex h-[380px] min-h-0 items-center justify-center overflow-auto p-5 lg:h-auto lg:flex-1">
+            <div id="imagePlaceholder" class="max-w-xs text-center">
+              <p class="font-hand text-3xl text-ink" data-i18n="noPageTitle">No page yet.</p>
+              <p class="mt-2 text-[13px] leading-relaxed text-muted" data-i18n="noPageDesc">
+                Upload a handwritten Kurdish or English page above to inspect it side-by-side.
+              </p>
+            </div>
+            <img
+              id="previewImage"
+              alt="Uploaded document preview"
+              data-i18n-alt="previewImgAlt"
+              class="hidden max-h-full max-w-full rounded-md object-contain shadow-[0_8px_30px_rgba(29,27,21,0.12)] transition-transform duration-150"
+            />
+          </div>
+
+          <div class="card-bar flex max-h-[64px] min-h-[46px] shrink-0 flex-wrap items-center gap-1.5 overflow-y-auto border-t px-5 py-2.5 text-xs text-muted">
+            <span id="pipelineMetaLabel">OpenCV steps will appear here after preprocessing.</span>
+            <div id="pipelineBadges" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- END PANE: Extracted Text Editor -->
+        <div class="card flex min-h-0 flex-col overflow-hidden">
+          <div class="card-bar flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+            <div class="flex items-center gap-2.5">
+              <h3 class="font-display text-lg text-ink" data-i18n="extractedTextHeading">Extracted text</h3>
+              <span id="modelTag" dir="ltr" class="tag-mono hidden"></span>
+            </div>
+
+            <!-- Text Direction Switcher (Kurdish Sorani RTL vs English LTR) -->
+            <div class="segmented">
+              <button id="dirAutoBtn" type="button" class="dir-btn active" data-i18n="dirAutoBtn">Auto</button>
+              <button id="dirRtlBtn" type="button" class="dir-btn" data-i18n="dirRtlBtn">RTL کوردی</button>
+              <button id="dirLtrBtn" type="button" class="dir-btn" data-i18n="dirLtrBtn">LTR EN</button>
+            </div>
+          </div>
+
+          <div class="relative min-h-0 flex-1">
+            <!-- Slim progress bar shown while digitizing multi-page PDFs -->
+            <div id="pdfProgressWrap" class="pointer-events-none absolute inset-x-0 top-0 z-10 hidden h-[3px] bg-line/70">
+              <div id="pdfProgressFill" class="h-full bg-accent transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <textarea
+              id="extractedText"
+              dir="auto"
+              spellcheck="false"
+              placeholder="Your digitized Kurdish (Sorani) or English text will appear here. You can also edit or proofread it directly before copying or downloading..."
+              data-i18n-placeholder="extractedPlaceholder"
+              class="kurdish-editor h-[380px] w-full resize-none border-0 p-5 font-kurdish lg:absolute lg:inset-0 lg:h-full text-[17px] focus:outline-none focus:ring-0"
+            ></textarea>
+          </div>
+
+          <div class="card-bar flex shrink-0 flex-wrap items-center justify-between gap-3 border-t px-5 py-2.5">
+            <div class="flex items-center gap-2 text-xs text-muted">
+              <span id="wordCount">0 words</span>
+              <span>&middot;</span>
+              <span id="charCount">0 chars</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="copyBtn" type="button" disabled class="btn btn-light btn-sm">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+                </svg>
+                <span id="copyBtnLabel" data-i18n="copyTextBtn">Copy Text</span>
+              </button>
+
+              <button id="downloadTxtBtn" type="button" disabled class="btn btn-light btn-sm">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                </svg>
+                <span dir="ltr">.txt</span>
+              </button>
+
+              <button id="downloadDocxBtn" type="button" disabled class="btn btn-ink btn-sm">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+                <span dir="ltr">.docx</span>
+              </button>
+
+              <button id="clearTextBtn" type="button" disabled class="btn btn-ghost btn-sm" data-i18n="clearBtn">Clear</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================== Webcam Paper Scanner Modal ===================== -->
+  <div
+    id="cameraModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cameraModalTitle"
+    class="camera-modal fixed inset-0 z-50 hidden items-center justify-center bg-ink/60 p-4 backdrop-blur-sm"
+  >
+    <div class="card flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden shadow-2xl">
+      <!-- Modal Header -->
+      <div class="card-bar flex items-center justify-between gap-3 border-b px-5 py-3.5">
+        <div class="flex flex-wrap items-center gap-3">
+          <h3 id="cameraModalTitle" class="font-display text-xl text-ink" data-i18n="cameraModalTitle">Scan Handwritten Paper</h3>
+          <span id="cameraStatusPill" class="tag">
+            <span id="cameraLiveDot" class="dot"></span>
+            <span id="cameraStatusText" data-i18n="cameraStatusStarting">Starting camera...</span>
+          </span>
+        </div>
+        <button
+          id="closeCameraBtn"
+          type="button"
+          class="btn btn-ghost btn-sm"
+          aria-label="Close camera"
+          data-i18n-aria-label="cameraCloseAria"
+        >
+          <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Camera Viewport -->
+      <div class="camera-stage relative flex aspect-[16/10] max-h-[58vh] w-full items-center justify-center overflow-hidden bg-[#141413]">
+        <video id="cameraVideo" autoplay playsinline muted class="h-full w-full object-contain"></video>
+        <img id="cameraPreviewImg" alt="Captured paper preview" data-i18n-alt="cameraPreviewAlt" class="hidden h-full w-full object-contain" />
+        <canvas id="cameraCanvas" class="hidden"></canvas>
+
+        <!-- Document Framing Guide Overlay (visual aid only, never saved in photo) -->
+        <div id="cameraGuideOverlay" class="pointer-events-none absolute inset-0 hidden items-center justify-center p-6 sm:p-10">
+          <div id="cameraFrameGuide" class="camera-frame-guide relative h-full w-full max-w-[82%] rounded-xl">
+            <span class="guide-corner guide-tl"></span>
+            <span class="guide-corner guide-tr"></span>
+            <span class="guide-corner guide-bl"></span>
+            <span class="guide-corner guide-br"></span>
+          </div>
+          <p id="cameraGuideHint" class="camera-guide-hint" data-i18n="cameraGuideCropOn">Only the paper inside corners will be saved &middot; Press Space</p>
+        </div>
+
+        <!-- 3-Second Hands-Free Countdown Badge -->
+        <div id="cameraCountdown" class="pointer-events-none absolute inset-0 hidden items-center justify-center bg-ink/25">
+          <div class="flex h-24 w-24 items-center justify-center rounded-full border-2 border-paper/80 bg-ink/80 font-display text-5xl text-paper shadow-xl">
+            <span id="cameraCountdownNum">3</span>
+          </div>
+        </div>
+
+        <!-- Shutter Flash Effect -->
+        <div id="cameraFlash" class="pointer-events-none absolute inset-0 bg-white opacity-0"></div>
+
+        <!-- Loading / Error State Message -->
+        <div id="cameraMessageOverlay" class="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#141413]/95 p-6 text-center text-cream">
+          <p id="cameraMessageTitle" class="font-display text-2xl" data-i18n="cameraConnectingTitle">Connecting to webcam...</p>
+          <p id="cameraMessageBody" class="max-w-md text-xs leading-relaxed text-cream/80" data-i18n="cameraConnectingBody">
+            Please allow camera permission in your browser when prompted.
+          </p>
+          <div class="mt-1 flex flex-wrap items-center justify-center gap-2">
+            <button id="cameraRetryBtn" type="button" class="btn btn-light btn-sm hidden" data-i18n="cameraRetryBtn">
+              Try Again
+            </button>
+            <a id="cameraLocalhostLink" href="#" class="btn btn-light btn-sm hidden" data-i18n="cameraLocalhostBtnDefault">
+              Open via 127.0.0.1
+            </a>
+            <button id="cameraFallbackBtn" type="button" class="btn btn-light btn-sm hidden" data-i18n="cameraFallbackBtn">
+              Choose / Capture Photo
+            </button>
+          </div>
+          <input
+            id="cameraFallbackInput"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            class="hidden"
+          />
+        </div>
+      </div>
+
+      <!-- Modal Footer Controls -->
+      <div class="card-bar border-t px-5 py-3.5">
+        <!-- Live Camera Controls -->
+        <div id="cameraLiveControls" class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <select
+              id="cameraSelect"
+              aria-label="Choose camera device"
+              data-i18n-aria-label="cameraSelectAria"
+              class="field-sm hidden max-w-[200px] truncate"
+            ></select>
+
+            <button
+              id="cameraCropBtn"
+              type="button"
+              aria-pressed="true"
+              title="Automatically crop photo to the paper guide box so background &amp; hands are trimmed out"
+              data-i18n-title="cameraCropTitle"
+              class="btn btn-light btn-sm btn-toggle-active border border-line"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 3.75H6A2.25 2.25 0 003.75 6v1.5M16.5 3.75H18A2.25 2.25 0 0120.25 6v1.5m0 9V18A2.25 2.25 0 0118 20.25h-1.5m-9 0H6A2.25 2.25 0 013.75 18v-1.5" />
+              </svg>
+              <span data-i18n="cameraCropBtn">Crop to Frame</span>
+            </button>
+
+            <button
+              id="cameraFlipBtn"
+              type="button"
+              aria-pressed="false"
+              title="Flip image horizontally if your webcam mirrors text backwards"
+              data-i18n-title="cameraFlipTitle"
+              class="btn btn-light btn-sm border border-line"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+              </svg>
+              <span data-i18n="cameraFlipBtn">Flip</span>
+            </button>
+
+            <button
+              id="cameraTimerBtn"
+              type="button"
+              aria-pressed="false"
+              title="3-second hands-free timer so you can hold the paper steady with both hands"
+              data-i18n-title="cameraTimerTitle"
+              class="btn btn-light btn-sm border border-line"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span data-i18n="cameraTimerBtn">3s Timer</span>
+            </button>
+          </div>
+
+          <button id="capturePhotoBtn" type="button" disabled class="btn btn-ink">
+            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="4" fill="currentColor" />
+            </svg>
+            <span id="captureBtnLabel" data-i18n="cameraCaptureBtn">Capture Paper</span>
+          </button>
+        </div>
+
+        <!-- Review Captured Photo Controls -->
+        <div id="cameraReviewControls" class="hidden flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="retakePhotoBtn" type="button" class="btn btn-light btn-sm border border-line">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
+              </svg>
+              <span data-i18n="cameraRetakeBtn">Retake</span>
+            </button>
+
+            <button
+              id="rotatePhotoBtn"
+              type="button"
+              title="Rotate photo 90 degrees clockwise"
+              data-i18n-title="cameraRotateTitle"
+              class="btn btn-light btn-sm border border-line"
+            >
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
+              </svg>
+              <span data-i18n="cameraRotateBtn">Rotate 90&deg;</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="usePhotoBtn" type="button" class="btn btn-light border border-line">
+              <span data-i18n="cameraUsePhotoBtn">Use Photo</span>
+            </button>
+
+            <button id="useAndDigitizeBtn" type="button" class="btn btn-ink">
+              <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+              </svg>
+              <span data-i18n="cameraUseDigitizeBtn">Use &amp; Digitize</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating Toast Notification -->
+  <div
+    id="toast"
+    class="pointer-events-none fixed bottom-5 right-5 z-[60] translate-y-4 rounded-lg bg-ink px-4 py-2.5 text-xs font-medium text-cream opacity-0 shadow-lg transition-all duration-200"
+  ></div>
+
+  <script src="/static/i18n.js?v=7"></script>
+  <script src="/static/app.js?v=6"></script>
+</body>
+</html>
